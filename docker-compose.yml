@@ -1,0 +1,46 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    command: >
+      sh -c '
+      if [ "$PRODUCTION" = "false" ]; then
+        uvicorn app.main:app --host 0.0.0.0 --port ${APP_PORT} --reload;
+      else
+        uvicorn app.main:app --host 0.0.0.0 --port ${APP_PORT};
+      fi'
+    networks:
+      - shared_net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    ports:
+      - "3000:3000"
+    command: >
+      sh -c '
+      if [ "$PRODUCTION" = "false" ]; then
+        npm run dev;
+      else
+        npm run start;
+      fi'
+    networks:
+      - shared_net
+
+networks:
+  shared_net:
+    external: true
